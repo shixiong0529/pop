@@ -83,7 +83,7 @@ export default function Home() {
       </section>
 
       {/* 开篇 */}
-      <section className="bg-paper py-[clamp(6rem,14vw,12rem)]">
+      <section className="bg-paper py-[clamp(4.5rem,10vw,9rem)]">
         <div className="container-page grid grid-cols-1 gap-14 lg:grid-cols-12">
           <Reveal className="lg:col-span-7">
             <p className="eyebrow flex items-center gap-3 text-ink-mute">

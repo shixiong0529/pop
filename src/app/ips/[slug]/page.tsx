@@ -160,7 +160,7 @@ async function IPExhibition({ params }: { params: PageProps<"/ips/[slug]">["para
 
       {/* 引言 */}
       {ip.quote && (
-        <section className="relative overflow-hidden py-[clamp(5rem,12vw,10rem)]">
+        <section className="relative overflow-hidden py-[clamp(4rem,8vw,7rem)]">
           <div aria-hidden className="absolute inset-0 -z-10 bg-[var(--t-surface)]" />
           <div className="container-page text-center">
             <Reveal>

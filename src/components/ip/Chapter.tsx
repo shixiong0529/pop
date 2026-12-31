@@ -22,7 +22,7 @@ export function Chapter({
   wide?: boolean;
 }) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className={clsx("scroll-mt-24 py-[clamp(4.5rem,9vw,8rem)]", className)}>
+    <section id={id} aria-labelledby={`${id}-title`} className={clsx("scroll-mt-24 py-[clamp(3.5rem,7vw,6rem)]", className)}>
       <div className={clsx("container-page", !wide && "grid grid-cols-1 gap-10 lg:grid-cols-12")}>
         <div className={clsx(!wide && "lg:col-span-4")}>
           <Reveal className={clsx(!wide && "lg:sticky lg:top-32")}>
