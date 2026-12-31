@@ -5,6 +5,7 @@
 //   全量采集时，官网角色菜单里新出现的 IP 会自动登记到 data/auto-ips.json 并一起采集。
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { NON_IP_COLLECTIONS, allIPs, readAutoIPs, siteSlugFor, writeAutoIPs } from './ips.mjs';
 
 const BASE = 'https://www.popmart.com/us';
@@ -19,7 +20,8 @@ let officialCharacters = null;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function nextData(url, tries = 3) {
+async function nextData(url, validate) {
+  const tries = 3;
   for (let i = 0; i < tries; i++) {
     try {
       const res = await fetch(url, {
@@ -30,7 +32,9 @@ async function nextData(url, tries = 3) {
       const html = await res.text();
       const m = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
       if (!m) throw new Error('no __NEXT_DATA__');
-      return JSON.parse(m[1]).props.pageProps;
+      const props = JSON.parse(m[1]).props.pageProps;
+      validate?.(props);
+      return props;
     } catch (err) {
       if (i === tries - 1) throw new Error(`${url}: ${err.message}`);
       await sleep(1500 * (i + 1));
@@ -38,16 +42,37 @@ async function nextData(url, tries = 3) {
   }
 }
 
-async function scrapeCollection(slug) {
-  const first = await nextData(`${BASE}/collection/${slug}?page=1`);
-  officialCharacters ??= readCharacters(first.serverNavData);
+export async function scrapeCollection(slug) {
+  let first;
+  const items = [];
+  // 官网会调整每页条数。total 包含活动入口，须在过滤之前按实际收到的条数判断是否翻页。
+  for (let page = 1; ; page++) {
+    if (page > 1) await sleep(300);
+    const pp = await nextData(`${BASE}/collection/${slug}?page=${page}`, (props) => {
+      const raw = props.serverCollectionRaw;
+      if (!Number.isSafeInteger(raw?.total) || raw.total < 0) throw new Error('官网未返回有效的合集总数');
+      const current = props.serverRequestParams?.page;
+      if (current != null && Number(current) !== page) throw new Error(`官网返回了第 ${current} 页`);
+      if (first && raw.total !== first.serverCollectionRaw.total) throw new Error('采集期间合集总数发生变化');
+      if (raw.total === 0 && raw.productData === null) return;
+      if (!Array.isArray(raw.productData) || (raw.total > 0 && !raw.productData.length)) {
+        throw new Error(`合集分页数据不完整（已收到 ${items.length}/${raw.total} 条）`);
+      }
+    });
+    first ??= pp;
+    items.push(...(pp.serverCollectionRaw.productData ?? []));
+    if (items.length >= pp.serverCollectionRaw.total) break;
+  }
+
   const raw = first.serverCollectionRaw;
-  const pages = Math.ceil(raw.total / 20);
-  const items = [...raw.productData];
-  for (let p = 2; p <= pages; p++) {
-    await sleep(300);
-    const pp = await nextData(`${BASE}/collection/${slug}?page=${p}`);
-    items.push(...pp.serverCollectionRaw.productData);
+  if (items.length !== raw.total) throw new Error(`${slug} 合集条数异常：收到 ${items.length}/${raw.total} 条`);
+  officialCharacters ??= readCharacters(first.serverNavData);
+  // 商店/活动入口可能与真实商品同 ID（例如 9），先排除入口，再按商品 ID 去重。
+  const products = new Map();
+  for (const item of items) {
+    if (item.itemType != null ? Number(item.itemType) !== 0 : !item.type) continue;
+    if (!item.id || !item.title) throw new Error(`${slug} 合集存在缺少编号或标题的商品`);
+    products.set(String(item.id), item);
   }
   return {
     slug,
@@ -58,7 +83,7 @@ async function scrapeCollection(slug) {
     mainImagePc: raw.mainImagePc,
     seoDescription: first.seoDescription,
     total: raw.total,
-    products: items.map((p) => ({
+    products: [...products.values()].map((p) => ({
       id: p.id,
       title: p.title,
       coverImg: p.coverImg || p.skus?.[0]?.mainImage || '',
@@ -116,7 +141,8 @@ async function main() {
       await sleep(250);
       try {
         const detail = await scrapeProduct(p.id);
-        if (detail) db.products[p.id] = detail;
+        if (!detail) throw new Error(`商品 ${p.id} 缺少详情`);
+        db.products[p.id] = detail;
         n++;
       } catch (err) {
         console.warn(`\n  ! ${err.message}`);
@@ -159,7 +185,9 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  main().catch((err) => {
+    console.error(err);
+    process.exitCode = 1;
+  });
+}

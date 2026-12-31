@@ -232,7 +232,9 @@ async function main() {
   const owner = new Map();
   for (const [o, ip] of IP_MAP) {
     for (const item of collections[o]?.products ?? []) {
-      const byBrand = nameToIp[item.brand?.toUpperCase()];
+      // 未署名的商品不能匹配名称恰好也为空的合集。
+      const brand = item.brand?.trim().toUpperCase();
+      const byBrand = brand && nameToIp[brand];
       if (byBrand && IP_MAP.some(([, s]) => s === byBrand) && collections[IP_MAP.find(([, s]) => s === byBrand)[0]]) {
         if (!owner.has(item.id) || owner.get(item.id).ip !== byBrand) owner.set(item.id, { ip: byBrand, item });
       } else if (!owner.has(item.id)) {
@@ -405,11 +407,13 @@ async function main() {
     const prevSlugs = new Set(prev.products.map((p) => p.slug));
     const added = seriesOut.filter((s) => !prevSeries.has(s.id));
     const addedProducts = productsOut.filter((p) => !prevSlugs.has(p.slug));
+    const moved = seriesOut.filter((s) => prevSeries.has(s.id) && prevSeries.get(s.id).ip !== s.ip);
     const kept = new Set(seriesOut.map((s) => s.id));
     const lost = [...prevSeries.values()].filter((s) => !kept.has(Number(s.id)));
     console.log('\n── 本次更新 ──');
     console.log(`新增系列 ${added.length} 个，新增单品 ${addedProducts.length} 款`);
     for (const s of added) console.log(`  + [${ipName(s.ip)}] ${s.title}（${s.products.length} 款）`);
+    for (const s of moved) console.warn(`⚠ 系列归属变化：${s.title}（${prevSeries.get(s.id).ip} → ${s.ip}）`);
     if (delisted) console.log(`官网已下架、仍保留在图鉴中的系列：${delisted} 个`);
     if (lost.length) {
       console.log(`⚠ 有 ${lost.length} 个系列没能保留（通常是缺少图片或商品详情）：`);
@@ -421,7 +425,7 @@ async function main() {
       const n = seriesOut.filter((s) => s.ip === a.slug).length;
       console.log(`★ 新收录 IP：${a.name}（${n} 个系列，展厅故事待补充 → /ips/${a.slug}）`);
     }
-    if (!added.length && !addedProducts.length && !lost.length && !newAuto.length) console.log('内容没有变化。');
+    if (!added.length && !addedProducts.length && !lost.length && !newAuto.length && !moved.length) console.log('内容没有变化。');
   }
   const known = new Set(IP_MAP.map(([o]) => o));
   const freshIPs = (raw.officialCharacters ?? []).filter((c) => !known.has(c.slug));
