@@ -10,7 +10,10 @@
     "typecheck": "next typegen && tsc --noEmit",
     "data:scrape": "node scripts/scrape-official.mjs",
     "data:build": "node scripts/build-data.mjs",
-    "data:update": "node scripts/scrape-official.mjs && node scripts/build-data.mjs",
+    "data:update": "node scripts/update-data.mjs",
+    "data:stories": "node scripts/stories.mjs",
+    "data:check": "node scripts/build-data.mjs --check",
+    "test:data": "node --test tests/data-*.test.mjs",
     "chat:admin": "node scripts/chat-admin.mjs"
   },
   "dependencies": {
@@ -34,6 +37,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.1",
+    "jiti": "2.7.0",
     "sharp": "^0.35.5",
     "tailwindcss": "^4",
     "typescript": "^5"

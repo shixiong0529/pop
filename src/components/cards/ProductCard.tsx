@@ -28,7 +28,7 @@ export function ProductCard({ product, caption, morph = false, className, sizes,
       className="transition-transform duration-[1.1s] ease-[var(--ease-soft)] group-hover:scale-[1.06]"
     />
   );
-  const media = veil && product.isSecret ? <SecretVeil>{img}</SecretVeil> : img;
+  const media = veil && product.isSecret && !product.imagePending ? <SecretVeil>{img}</SecretVeil> : img;
   return (
     <Link href={`/products/${product.slug}`} transitionTypes={["nav-forward"]} className={clsx("group block", className)}>
       <div className={clsx("relative aspect-square overflow-hidden", rounded)} style={{ backgroundColor: product.image.color }}>
@@ -38,6 +38,9 @@ export function ProductCard({ product, caption, morph = false, className, sizes,
           </ViewTransition>
         ) : (
           media
+        )}
+        {product.imagePending && (
+          <span className="absolute inset-x-0 bottom-0 bg-black/65 py-2 text-center text-xs text-white">系列图 · 单款图待补</span>
         )}
         {product.isSecret && (
           <span className="absolute left-3 top-3 rounded-full bg-ink/85 px-2.5 py-1 text-[10.5px] font-bold tracking-[0.12em] text-white backdrop-blur-md">
@@ -50,7 +53,7 @@ export function ProductCard({ product, caption, morph = false, className, sizes,
               kind: "product",
               key: product.slug,
               title: product.name,
-              subtitle: caption,
+              subtitle: product.imagePending ? "系列图 · 单款图待补" : caption,
               href: `/products/${product.slug}`,
               image: product.image.src,
               color: product.image.color,

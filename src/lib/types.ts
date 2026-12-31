@@ -8,7 +8,7 @@ export interface Source {
   kind?: "official" | "media" | "wiki" | "interview";
 }
 
-/** 由 scripts/fetch-images.mjs 生成的本地图片资源 */
+/** 由 scripts/catalog-images.mjs 生成的本地图片资源 */
 export interface ImageAsset {
   src: string;
   w: number;
@@ -103,6 +103,8 @@ export interface IPContent {
 export type SeriesCategory = "figure" | "plush" | "mega" | "figurine";
 
 export interface Series {
+  /** 已从分类中移除，仅保留旧链接 */
+  legacy?: boolean;
   id: number;
   slug: string;
   ip: string;
@@ -130,6 +132,9 @@ export interface Series {
 }
 
 export interface Product {
+  legacy?: boolean;
+  /** 官网未提供单款图，图片为系列封面 */
+  imagePending?: boolean;
   slug: string;
   seriesId: number;
   ip: string;
@@ -153,6 +158,8 @@ export interface Catalog {
   generatedAt: string;
   series: Series[];
   products: Product[];
+  legacySeries?: Series[];
+  legacyProducts?: Product[];
   autoIps?: AutoIP[];
   /** 各 IP 合集在官网上的简介与横幅 */
   collections: Record<string, { desc: string; banner?: ImageAsset; bannerMobile?: ImageAsset }>;

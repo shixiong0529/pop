@@ -21,14 +21,17 @@ const IPS: IPContent[] = [
   const byId = new Map(catalog.series.map((s) => [s.id, s]));
   for (const p of catalog.products) {
     const s = byId.get(p.seriesId);
-    if (s && s.products.length === 1) p.name = seriesName(s).name;
+    if (s && s.products.length === 1 && p.name.replace(/\s+/g, " ").trim() === s.title) p.name = seriesName(s).name;
   }
 }
 
 const ipOrder = new Map(IPS.map((ip, i) => [ip.slug, i]));
-const seriesById = new Map(catalog.series.map((s) => [s.id, s]));
-const seriesBySlug = new Map(catalog.series.map((s) => [s.slug, s]));
-const productBySlug = new Map(catalog.products.map((p) => [p.slug, p]));
+// 旧链接仍可打开，检索、推荐与统计只读取当前图鉴。
+const linkedSeries = [...catalog.series, ...(catalog.legacySeries ?? [])];
+const linkedProducts = [...catalog.products, ...(catalog.legacyProducts ?? [])];
+const seriesById = new Map(linkedSeries.map((s) => [s.id, s]));
+const seriesBySlug = new Map(linkedSeries.map((s) => [s.slug, s]));
+const productBySlug = new Map(linkedProducts.map((p) => [p.slug, p]));
 const ipBySlug = new Map(IPS.map((ip) => [ip.slug, ip]));
 
 const byNewest = (a: Series, b: Series) => seriesTime(b) - seriesTime(a);
@@ -119,7 +122,7 @@ export function getIPShowcase(ip: string, n = 6): Product[] {
   const out: Product[] = [];
   for (const s of getSeriesOfIP(ip)) {
     for (const p of getProductsOfSeries(s)) {
-      if (!p.isSecret) {
+      if (!p.isSecret && !p.imagePending) {
         out.push(p);
         break;
       }
@@ -152,7 +155,7 @@ export function getFeaturedProducts(n = 14): Product[] {
     for (const ip of ips) {
       const s = getSeriesOfIP(ip.slug).filter((x) => x.products.length > 2)[round];
       if (!s) continue;
-      const items = getProductsOfSeries(s).filter((p) => !p.isSecret);
+      const items = getProductsOfSeries(s).filter((p) => !p.isSecret && !p.imagePending);
       const pick = items[(round * 3 + ip.slug.length) % items.length];
       if (pick) out.push(pick);
       if (out.length >= n) break;
@@ -175,7 +178,7 @@ export function getRelatedProducts(p: Product, n = 8): Product[] {
   const out: Product[] = [];
   if (s) {
     for (const r of getRelatedSeries(s, n)) {
-      const items = getProductsOfSeries(r).filter((x) => !x.isSecret);
+      const items = getProductsOfSeries(r).filter((x) => !x.isSecret && !x.imagePending);
       if (items[0]) out.push(items[(p.index + r.id) % items.length]);
       if (out.length >= n) break;
     }

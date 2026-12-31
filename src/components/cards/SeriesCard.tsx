@@ -92,7 +92,7 @@ export function SeriesCard({ series, ipName, layout = "square", morph = false, c
           )}
         </h3>
         <p className="mt-1 text-[13px] text-[var(--t-ink)] opacity-70">
-          {series.products.length > 1 ? `${series.products.length} 款` : "单品"}
+          {series.products.length === 0 ? "款式待补" : series.products.length > 1 ? `${series.products.length} 款` : "单品"}
           {series.secretCount > 0 && ` · ${series.secretCount} 款隐藏`}
         </p>
       </div>

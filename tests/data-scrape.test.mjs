@@ -57,3 +57,8 @@ test('连续空页时指出具体页码和进度，不返回残缺的合集', as
   await assert.rejects(scrapeCollection('molly'), /molly\?page=2.*1\/2/);
   assert.deepEqual(requests, [1, 2, 2, 2]);
 });
+
+test('官网分页返回同一批完整商品时阻止静默截断', async (t) => {
+  mockPages(t, 4, () => [product(1), product(2)]);
+  await assert.rejects(scrapeCollection('repeated'), /重复/);
+});

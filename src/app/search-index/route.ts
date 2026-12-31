@@ -56,7 +56,7 @@ export async function GET() {
     entries.push({
       t: "product",
       n: p.name,
-      z: p.isSecret ? "隐藏款" : "",
+      z: [p.isSecret && "隐藏款", p.imagePending && "系列图"].filter(Boolean).join(" · "),
       s: `${ipName.get(p.ip) ?? ""} · ${n.nameZh ?? n.name}`,
       k: p.isSecret ? "secret yinc hk" : "",
       h: `/products/${p.slug}`,

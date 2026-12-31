@@ -61,7 +61,7 @@ export function LiteSeriesCard({ s, showIP = true, sizes }: { s: SeriesLite; sho
           )}
         </h3>
         <p className="mt-1 text-[13px] opacity-70">
-          {s.count > 1 ? `${s.count} 款` : "单品"}
+          {s.count === 0 ? "款式待补" : s.count > 1 ? `${s.count} 款` : "单品"}
           {s.secrets > 0 && ` · ${s.secrets} 款隐藏`}
         </p>
       </div>
@@ -86,7 +86,10 @@ export function LiteProductCard({ p, sizes, ratio = "square" }: { p: ProductLite
         className={clsx("relative overflow-hidden rounded-[1.3rem]", ratio === "square" && "aspect-square")}
         style={{ backgroundColor: p.image.color, aspectRatio: ratio === "natural" ? `${p.image.w} / ${p.image.h}` : undefined }}
       >
-        {p.isSecret ? <SecretVeil>{img}</SecretVeil> : img}
+        {p.isSecret && !p.imagePending ? <SecretVeil>{img}</SecretVeil> : img}
+        {p.imagePending && (
+          <span className="absolute inset-x-0 bottom-0 bg-black/65 py-2 text-center text-xs text-white">系列图 · 单款图待补</span>
+        )}
         {p.isSecret && (
           <span className="absolute left-3 top-3 rounded-full bg-ink/85 px-2.5 py-1 text-[10.5px] font-bold tracking-[0.12em] text-white">
             SECRET
@@ -98,7 +101,7 @@ export function LiteProductCard({ p, sizes, ratio = "square" }: { p: ProductLite
               kind: "product",
               key: p.slug,
               title: p.name,
-              subtitle: p.seriesName,
+              subtitle: p.imagePending ? "系列图 · 单款图待补" : p.seriesName,
               href: `/products/${p.slug}`,
               image: p.image.src,
               color: p.image.color,

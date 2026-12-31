@@ -6,7 +6,7 @@ import { getCatalogStats, getIPCover, getIPStats, getIPs } from "@/lib/data";
 
 export const metadata: Metadata = {
   title: "IP 系列馆",
-  description: "浏览泡泡玛特旗下 23 个 IP：LABUBU、MOLLY、SKULLPANDA、DIMOO、HIRONO、CRYBABY、星星人等，按风格与类别筛选，走进每个角色的专属故事展厅。",
+  description: `浏览泡泡玛特旗下 ${getIPs().length} 个 IP，LABUBU、MOLLY、SKULLPANDA、DIMOO、HIRONO、CRYBABY、星星人等，按风格与类别筛选，走进每个角色的专属故事展厅。`,
   alternates: { canonical: "/ips" },
 };
 

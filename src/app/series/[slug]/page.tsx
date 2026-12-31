@@ -33,7 +33,8 @@ export async function generateMetadata({ params }: PageProps<"/series/[slug]">):
   const title = `${seriesFullName(s)} · ${ip?.name ?? ""}`;
   return {
     title,
-    description: `${ip?.name} ${seriesName(s).name} ${seriesName(s).kind}，共 ${s.products.length} 款${s.secretCount ? `（含 ${s.secretCount} 款隐藏款）` : ""}。${seriesDate(s).label} ${seriesDate(s).value}。`,
+    robots: s.legacy ? { index: false } : undefined,
+    description: `${ip?.name} ${seriesName(s).name} ${seriesName(s).kind}，${s.products.length ? `收录 ${s.products.length} 款` : "官网暂未列出款式"}${s.secretCount ? `（含 ${s.secretCount} 款隐藏款）` : ""}。${seriesDate(s).label} ${seriesDate(s).value}。`,
     alternates: { canonical: `/series/${s.slug}` },
     openGraph: { title, images: [{ url: s.cover.src, width: s.cover.w, height: s.cover.h }] },
   };
@@ -121,6 +122,7 @@ async function SeriesView({ params }: { params: PageProps<"/series/[slug]">["par
             </h1>
             {n.nameZh && <p className="mt-2 text-xl font-semibold opacity-70">{n.name}</p>}
             <p className="mt-4 text-[13px] leading-6 opacity-70">官方名称：{s.title}</p>
+            {s.legacy && <p className="mt-4 text-sm">历史条目 · 已移出潮玩图鉴，仅保留旧链接。</p>}
             <UpcomingBadge releaseAt={s.releaseAt} variant="detail" className="mt-4" />
 
             <Reveal delay={0.2} className="mt-8">
@@ -128,8 +130,8 @@ async function SeriesView({ params }: { params: PageProps<"/series/[slug]">["par
                 items={[
                   { k: d.label, v: d.label === "官网上架" ? `${d.value}（美国站上架时间）` : d.value },
                   { k: "品类", v: CATEGORY_LABEL[s.category] },
-                  { k: "款式", v: single ? "单品" : `${products.length} 款${s.secretCount ? `（含 ${s.secretCount} 款隐藏款）` : ""}` },
-                  { k: "整盒", v: s.boxesPerSet ? `${s.boxesPerSet} 个不重复盲盒` : undefined },
+                  { k: "款式", v: !products.length ? "官网暂未列出具体款式" : single ? "单品" : `${products.length} 款${s.secretCount ? `（含 ${s.secretCount} 款隐藏款）` : ""}` },
+                  { k: "整盒", v: s.boxesPerSet ? `${s.boxesPerSet} 个盲盒` : undefined },
                   { k: "尺寸", v: s.size },
                   { k: "材质", v: s.material },
                   { k: "设计师", v: s.designer },
@@ -172,13 +174,13 @@ async function SeriesView({ params }: { params: PageProps<"/series/[slug]">["par
         </div>
       </section>
 
-      {!single && (
+      {products.length > 1 && (
         <section className="py-[clamp(3rem,6vw,5rem)]">
           <div className="container-page">
             <SectionHeading
               eyebrow="Line-up"
-              title={`全部款式 · ${products.length}`}
-              desc={s.secretCount ? "隐藏款默认以剪影呈现，将鼠标移上或点击即可揭晓。" : undefined}
+              title={`已收录款式 · ${products.length}`}
+              desc={products.some((p) => p.imagePending) ? "官网未提供部分单款图，已标注使用系列图。" : s.secretCount ? "隐藏款默认以剪影呈现，将鼠标移上或点击即可揭晓。" : undefined}
             />
             <Stagger className="mt-12 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" stagger={0.04}>
               {products.map((p) => (

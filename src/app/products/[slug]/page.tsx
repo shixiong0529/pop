@@ -35,6 +35,7 @@ export async function generateMetadata({ params }: PageProps<"/products/[slug]">
   const title = `${p.name}${p.isSecret ? "（隐藏款）" : ""} · ${ip?.name} ${n.nameZh ?? n.name}`;
   return {
     title,
+    robots: p.legacy ? { index: false } : undefined,
     description: `${ip?.name} ${n.nameZh ?? n.name} ${n.kind}中的${p.isSecret ? "隐藏款" : "一款"}「${p.name}」。${s.size ? `尺寸：${s.size}。` : ""}`,
     alternates: { canonical: `/products/${p.slug}` },
     openGraph: { title, images: [{ url: p.image.src, width: p.image.w, height: p.image.h }] },
@@ -59,13 +60,13 @@ async function ProductView({ params }: { params: PageProps<"/products/[slug]">["
   const d = seriesDate(s);
   const siblings = getProductsOfSeries(s);
   const pos = siblings.findIndex((x) => x.slug === p.slug);
-  const prev = siblings[(pos - 1 + siblings.length) % siblings.length];
-  const next = siblings[(pos + 1) % siblings.length];
+  const prev = pos >= 0 ? siblings[(pos - 1 + siblings.length) % siblings.length] : undefined;
+  const next = pos >= 0 ? siblings[(pos + 1) % siblings.length] : undefined;
   const related = getRelatedProducts(p, 10);
-  const single = siblings.length === 1;
+  const single = siblings.length <= 1 || p.legacy;
 
   const images = [
-    { ...p.image, alt: p.name },
+    { ...p.image, alt: p.imagePending ? `${n.name} 系列图` : p.name },
     ...s.gallery.filter((g) => g.src !== p.image.src).map((g, i) => ({ ...g, alt: `${n.name} 场景图 ${i + 1}` })),
   ];
 
@@ -77,7 +78,7 @@ async function ProductView({ params }: { params: PageProps<"/products/[slug]">["
           "@context": "https://schema.org",
           "@type": "CreativeWork",
           name: p.name,
-          image: `${SITE.url}${p.image.src}`,
+          image: p.imagePending ? undefined : `${SITE.url}${p.image.src}`,
           genre: CATEGORY_LABEL[s.category],
           datePublished: s.releaseDate,
           isPartOf: { "@type": "CreativeWork", name: s.title, url: `${SITE.url}/series/${s.slug}` },
@@ -94,7 +95,7 @@ async function ProductView({ params }: { params: PageProps<"/products/[slug]">["
               hero={
                 <ViewTransition name={`product-${p.slug}`} share="morph" default="none">
                   <div className="absolute inset-0">
-                    <Img asset={p.image} alt={p.name} fill sizes="(min-width:1024px) 55vw, 100vw" preload fetchPriority="high" quality={80} />
+                    <Img asset={p.image} alt={p.imagePending ? `${n.name} 系列图` : p.name} fill sizes="(min-width:1024px) 55vw, 100vw" preload fetchPriority="high" quality={80} />
                   </div>
                 </ViewTransition>
               }
@@ -138,12 +139,14 @@ async function ProductView({ params }: { params: PageProps<"/products/[slug]">["
                 </Link>
               </p>
 
+              {p.imagePending && <p className="mt-4 text-sm">官网暂未提供单款图，当前展示系列图。</p>}
+              {p.legacy && <p className="mt-4 text-sm">历史条目 · 仅保留旧链接，当前收录情况请查看系列页。</p>}
               <Reveal delay={0.2} className="mt-8">
                 <SpecList
                   items={[
                     { k: "所属 IP", v: `${ip.name}${ip.nameZh ? ` · ${ip.nameZh}` : ""}` },
                     { k: d.label, v: d.label === "官网上架" ? `${d.value}（美国站上架时间）` : d.value },
-                    { k: "系列款式", v: single ? "单品" : `${siblings.length} 款${s.secretCount ? `，含 ${s.secretCount} 款隐藏款` : ""}` },
+                    { k: "系列款式", v: p.legacy ? undefined : single ? "单品" : `${siblings.length} 款${s.secretCount ? `，含 ${s.secretCount} 款隐藏款` : ""}` },
                     { k: "尺寸", v: s.size },
                     { k: "材质", v: s.material },
                   ]}
@@ -156,7 +159,7 @@ async function ProductView({ params }: { params: PageProps<"/products/[slug]">["
                       kind: "product",
                       key: p.slug,
                       title: p.name,
-                      subtitle: `${ip.name} · ${n.nameZh ?? n.name}`,
+                      subtitle: p.imagePending ? "系列图 · 单款图待补" : `${ip.name} · ${n.nameZh ?? n.name}`,
                       href: `/products/${p.slug}`,
                       image: p.image.src,
                       color: p.image.color,
@@ -172,7 +175,7 @@ async function ProductView({ params }: { params: PageProps<"/products/[slug]">["
                   </a>
                 </div>
 
-                {!single && (
+                {!single && prev && next && (
                   <div className="mt-10 flex items-center justify-between gap-4 border-t border-current/10 pt-6 text-sm">
                     <Link href={`/products/${prev.slug}`} transitionTypes={["nav-back"]} className="group flex items-center gap-3">
                       <span className="relative h-12 w-12 overflow-hidden rounded-xl" style={{ background: prev.image.color }}>

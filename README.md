@@ -2,7 +2,7 @@
 
 一个非官方的泡泡玛特（POP MART）潮玩文化与收藏展示网站：用展览馆的方式讲述各 IP 的角色故事，并把各系列、每一款潮玩整理成可检索、可收藏的图鉴。仅供个人学习交流，不提供购物、支付或会员功能（「泡泡互动」聊天室只需用户名和密码注册）。
 
-- 收录 23 个 IP 的数百个系列、两千多款潮玩（含隐藏款），数据随官网更新
+- 收录多个 IP 的数百个系列、数千款潮玩（含隐藏款），实际数量见「关于本站」
 - 首页、IP 系列馆、IP 故事展厅、IP 产品图鉴、系列详情、产品详情、全站系列图鉴、⌘K 搜索、搜索结果页、我的收藏、泡泡互动（实时聊天室）、关于本站
 - 简体中文界面，适配桌面、平板与手机
 
@@ -43,74 +43,38 @@ cd /var/www/pop && bash deploy/update.sh --force
 
 首次部署、Nginx、域名与 HTTPS 见 [DEPLOY.md](DEPLOY.md)。
 
-## 更新网站内容（官网出了新 IP、新系列或新单品）
+## 更新网站内容
 
-内容更新在 **Mac 上** 完成，数据和图片随代码一起提交到 GitHub，服务器只负责构建。服务器访问官网和 GitHub 都不稳定，所以不在服务器上抓取数据。
+日常更新在 Mac 的项目目录运行。服务器从 GitHub 拉取已生成的图鉴和图片，无需在服务器上采集。
 
-下面的命令都以 `cd /Users/shixiong/Developer/pop` 开头：pnpm 会按当前目录查找 `package.json` 来确定要操作哪个项目，必须先进入项目目录。
+```bash
+cd /Users/shixiong/Developer/pop
+pnpm data:update
+```
 
-1. 抓取官网最新数据并生成图鉴：
+- 先核对美国站 CHARACTERS 菜单和所有角色合集，再查两份手办分类。排除商店、活动和重复商品，符合潮玩品类的系列不设数量上限。官网不再列出的旧系列仍保留在图鉴中。
+- 自动获取新增商品、列表有变动的商品和缺失的详情。另轮流复查 20 件旧商品，优先为潮玩分配 16 个名额，同类按最久未检查优先。官网单独修改某款信息时，可能要等轮到该商品才能发现。
+- 查看摘要里的新增、变更、转为旧链接的数量。完整记录在 `data/reports/latest.json`，其中 `rows` 按商品 ID 列出归属、官网合集和收录结果，`review` 记录缺图、款式、日期和隐藏标记等复核事项。报告保存在本机，下次成功生成时会更新。
+- 看到 **★ 新收录 IP** 或 **待补写的自动收录 IP** 时，按下一节处理。已有手写示例单独列出。
+- 如果官网请求中断，重跑同一条命令。成功取得的详情可在 24 小时内续用，商品列表变化后自动失效。若仅图片失败，运行 `pnpm data:build` 续传。遇到限流请稍后再试。采集未完成不会替换原始快照，图鉴校验失败不会替换已生成的图鉴。
+- 运行 `pnpm data:check` 做离线核对。需要预览时运行 `pnpm dev`，打开 [本地网站](http://localhost:3002)。确认改动后提交数据、图片和相关代码，推送至 GitHub，再按「更新服务器」部署。
 
-   ```bash
-   cd /Users/shixiong/Developer/pop && pnpm data:update
-   ```
+### 为自动收录的 IP 补写故事
 
-   结束时会打印一份摘要：新增了哪些系列、多少款单品，以及是否自动收录了新 IP。
+在 Codex 打开本项目，直接说 **帮我补 XXX 的故事**。也可以说 **更新网站数据，给本次新收录的 IP 补故事**。脚本会整理资料和待办，故事由 Codex 调研后撰写。脚本不会自行生成未经核实的创作者、设定、年份或来源。
 
-2. （可选）在本地预览新内容，启动后打开 http://localhost:3002：
+```bash
+pnpm data:stories                     # 列出待补的 IP 和已有手写示例
+pnpm data:stories keya                # 按本站 slug 查看官网资料和已收录系列
+# 有待办时，复制上面清单给出的带 --draft 的命令，已有文件不会覆盖
+```
 
-   ```bash
-   cd /Users/shixiong/Developer/pop && pnpm dev
-   ```
+1. 从 `data:stories` 输出的官网合集、商品页开始核对。按创作者、起源、世界观、性格和里程碑分别记录证据。优先查官方公告、设计师专访和创作者原文，媒体报道作补充。商品品牌署名不能证明个人作者，美国站上架时间也不能证明首次亮相。
+2. 草稿位于 `src/content/ips/<本站slug>.ts`，已带入两个 slug、名称、主题色和官网链接。参照 `IPContent` 和 `src/content/ips/keya.ts` 填写，正文用中文转述，编辑观点标明「本站解读」。引用链接收进 `sources`，每条里程碑都关联其中的出处。资料不足时写明待核实或省略可选字段，用 `partial` 或 `sample`，有充分依据才用 `verified`。
+3. 保留 `slug` 和 `officialSlug`。完成后只需在 `src/content/ips/index.ts` 导入并加入 `IPS` 数组。采集与网站共用该列表。`data/auto-ips.json` 保存历史登记，不必删记录，也不必再改第二份 IP 清单。
+4. 运行 `pnpm data:build && pnpm data:check && pnpm typecheck`，无需重新联网抓取详情。核对待办、展厅、系列图鉴和搜索结果。程序会检查来源格式、里程碑引用、封面和角色链接。来源是否可靠、是否支持正文结论需要逐条查证。
 
-3. 提交并推送：
-
-   ```bash
-   cd /Users/shixiong/Developer/pop && git add -A && git commit -m "更新图鉴数据" && git push
-   ```
-
-4. 在服务器上执行 `cd /var/www/pop && bash deploy/update.sh`。
-
-说明：
-
-- **频率**：官网上新没有固定节奏，每周或每月跑一次就够了。没有新内容时，摘要会显示“内容没有变化”。
-- **已收录的内容不会消失**：官网下架的商品仍保留在图鉴里，收藏链接也不会失效。新系列按“多款式盲盒优先、其次按时间”的规则加入，每个 IP 首次收录的上限是核心 40、精选 20、新锐 12 个系列。
-- **已有商品的款式有变化时**：默认只抓取新商品的详情。如果官网修改了已有商品（例如追加隐藏款），可以运行 `cd /Users/shixiong/Developer/pop && node scripts/scrape-official.mjs --refresh && pnpm data:build` 重新获取全部详情，耗时约 30–40 分钟。
-- **出现新 IP 时**：会自动收录，摘要里显示“★ 新收录 IP：XXX”。它的系列和单品照常进入图鉴；展厅先用官网资料生成（官网简介、产品图配色），创作者显示“待核实”，故事章节显示“待补充”，并标注“示例数据”。正式故事需要整理，做法见下面「为自动收录的 IP 补写故事」，推荐直接交给 Claude。
-
-## 为自动收录的 IP 补写故事
-
-`pnpm data:update` 是普通脚本，只能抓取官网数据，不会调研和撰写角色故事。新 IP 的创作者、起源、世界观、性格和发展历程，需要从官方公告、访谈和媒体报道中整理并标注出处，这一步交给 Claude 完成。
-
-### 推荐做法：交给 Claude
-
-1. 跑完 `pnpm data:update` 后，看摘要里有没有 **“★ 新收录 IP：XXX”**。没有就不用管。
-2. 有的话，在 Claude 桌面应用里打开本项目文件夹（`/Users/shixiong/Developer/pop`），新建一个对话，说一句：
-
-   ```
-   帮我补 XXX 的故事
-   ```
-
-3. Claude 会调研资料、写好故事并标注出处，本地验证后提交并推送到 GitHub。
-4. 在服务器上执行：
-
-   ```bash
-   cd /var/www/pop && bash deploy/update.sh
-   ```
-
-补全之前，新 IP 的展厅会先用官网资料显示并标注“示例数据 · 故事待补充”，不影响网站正常访问。
-
-### 自己动手
-
-自动收录的 IP 记录在 `data/auto-ips.json`（官网合集 slug、本站 slug、名称）。补写故事后，手写内容会自动替换占位内容，网址保持不变：
-
-1. 在 `scripts/ips.mjs` 的 `IP_LIST` 中加一行：`[官网合集 slug, 本站 slug, 层级]`，两个 slug 照抄 `data/auto-ips.json` 里的值；层级为 `core` / `featured` / `rising` 之一。
-2. 在 `src/content/ips/` 新建故事文件，参照 `IPContent` 类型（`src/lib/types.ts`）填写故事、主题色、出处与核实状态，`slug` 与上一步一致，并加入 `src/content/ips/index.ts` 的数组。
-3. 运行 `cd /Users/shixiong/Developer/pop && pnpm data:update`，提交推送后在服务器上执行 `update.sh`。
-
-### 其他
-
-如果官网角色菜单里出现了不属于单个 IP 的入口（例如“ALL”），把它的合集 slug 加进 `scripts/ips.mjs` 的 `NON_IP_COLLECTIONS`，并从 `data/auto-ips.json` 中删掉对应条目。
+在故事写好之前，展厅会展示官网资料并标注「示例数据」。若菜单新增了类似 ALL 的非角色入口，在 `scripts/ips.mjs` 的 `NON_IP_COLLECTIONS` 排除它。对于已发布的入口，先检查历史链接，再决定如何处理。
 
 ## 泡泡互动（聊天室）
 
@@ -179,9 +143,14 @@ src/
     generated/catalog.json  由数据管线生成的系列与产品图鉴
   lib/                      类型、数据访问、命名翻译、收藏与搜索逻辑；chat/ 为聊天接口与登录状态
 scripts/
-  ips.mjs                   手写收录的 IP 清单（采集与生成共用），自动收录的见 data/auto-ips.json
+  ips.mjs                   合并网站故事清单与自动登记记录
+  stories.mjs               故事待办、资料、草稿和来源检查
+  update-data.mjs           串联采集和生成
   scrape-official.mjs       采集泡泡玛特国际站公开数据 → data/official/raw.json
-  build-data.mjs            筛选潮玩、下载与处理图片 → catalog.json + public/images/catalog
+  catalog-rules.mjs         分类、日期、归属、款式与旧链接匹配
+  catalog-images.mjs        下载、转换、缓存与补齐本地图片
+  build-data.mjs            生成 catalog.json 和本地核对报告
+  check-catalog.mjs         检查系列、商品、图片、链接和故事引用
   fetch-fonts.mjs           下载自托管字体
   chat-admin.mjs            聊天室管理工具（设管理员、禁言、备份）
 deploy/                     服务器部署与更新脚本、PM2 与 Nginx 配置
@@ -194,13 +163,20 @@ data/
 ## 数据管线
 
 ```bash
-pnpm data:update            # 采集 + 生成（日常用这一个）
+pnpm data:update                 # 日常采集、生成和校验
+pnpm data:update --recheck=50    # 另复查 50 件旧商品，设为 0 可跳过轮查
+pnpm data:update --refresh       # 重新获取当前角色合集的所有在列详情，耗时较长
+pnpm data:update the-monsters --refresh  # 只刷新 LABUBU，使用官网合集 slug
+pnpm data:check                  # 离线检查生成结果，无需联网
+pnpm test:data                   # 离线回归测试
 pnpm data:scrape            # 只采集（也可指定 IP：pnpm data:scrape molly dimoo）
 pnpm data:build             # 只生成图鉴并下载新图片（已下载的会复用）
 ```
 
-- 产品数据来自泡泡玛特国际站（美国区）服务端渲染页面中的公开结构化数据。只读、低频、串行请求。
+- 产品数据来自泡泡玛特国际站（美国区）服务端渲染页面中的公开结构化数据。商品页面使用低频串行请求。仅全量运行时自动登记新角色和刷新分类辅助数据。
 - `build-data.mjs` 只收录潮玩本体（盲盒手办、搪胶毛绒、MEGA 珍藏、手办摆件），排除杯子、手机壳、冰箱贴等周边。
+- 官网提供具名款式但缺图时，保留名称并标明借用系列图。多款套组未列明细时，只计系列，不按端盒数量推算款数。隐藏款依据官网类型或明确的括号标记识别，类型与文字有冲突时在报告中提示复核。
+- 归属按卡片品牌优先，其次按 IP 清单顺序。标题或顺序改变时尽量复用旧网址。移出图鉴的周边、旧占位单品和被替换的款式仍能通过原网址打开，不进入搜索和统计。
 - 图片按需从官网阿里云 OSS 取指定尺寸（系列图 1600px、单品 1100px），转为 WebP 存在本地，避免依赖外链。
 
 ## 内容真实性原则

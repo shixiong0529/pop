@@ -17,7 +17,7 @@ import { keya } from "./keya";
 
 /**
  * 手写故事的 IP，展示顺序即数组顺序。官网新出现的 IP 会先被自动收录（见 ./auto.ts），
- * 补写故事后：新建内容文件加入此数组，并在 scripts/ips.mjs 登记，再运行 pnpm data:update。
+ * 补写故事后加入此数组即可，采集脚本也从这里读取 IP。运行 pnpm data:build 更新图鉴。
  */
 export const IPS: IPContent[] = [
   labubu,

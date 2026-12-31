@@ -25,6 +25,7 @@ export interface ProductLite {
   slug: string;
   name: string;
   isSecret: boolean;
+  imagePending?: boolean;
   seriesId: number;
   seriesName: string;
   category: SeriesCategory;
@@ -61,6 +62,7 @@ export function toProductLite(p: Product, s: Series): ProductLite {
     slug: p.slug,
     name: p.name,
     isSecret: p.isSecret,
+    imagePending: p.imagePending,
     seriesId: s.id,
     seriesName: n.nameZh ?? n.name,
     category: s.category,
